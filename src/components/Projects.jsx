@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -106,173 +106,141 @@ const Projects = () => {
   const folderBackRef = useRef(null);
   const folderFrontRef = useRef(null);
   const cardsRef = useRef([]);
-  const mobileCardsRef = useRef([]);
   const mobileCarouselRef = useRef(null);
+  const [activeMobileIdx, setActiveMobileIdx] = useState(0);
+
+  const handleMobileScroll = (e) => {
+    if (window.innerWidth >= 768) return;
+    const container = e.target;
+    const scrollLeft = container.scrollLeft;
+    const cardWidth = container.offsetWidth * 0.82 + 16;
+    const newIdx = Math.round(scrollLeft / cardWidth);
+    if (newIdx !== activeMobileIdx && newIdx >= 0 && newIdx < projectsData.length) {
+      setActiveMobileIdx(newIdx);
+    }
+  };
+
+  const scrollToProject = (index) => {
+    if (mobileCarouselRef.current) {
+      const cardWidth = mobileCarouselRef.current.offsetWidth * 0.82 + 16;
+      mobileCarouselRef.current.scrollTo({
+        left: index * cardWidth,
+        behavior: 'smooth'
+      });
+      setActiveMobileIdx(index);
+    }
+  };
 
   useEffect(() => {
     let ctx = gsap.context(() => {
-      // Set initial origins (Centered in viewport)
-      gsap.set([folderBackRef.current, folderFrontRef.current], { 
-        xPercent: -50, 
-        yPercent: -50 
-      });
-      gsap.set(folderFrontRef.current, { transformOrigin: "bottom center" });
-      
-      const getGridPos = (index) => {
-        let row, col;
-        if (index < 3) { row = 0; col = index; }
-        else if (index === 3) { row = 1; col = 0; }
-        else if (index === 4) { row = 1; col = 2; }
-        else { row = 2; col = index - 5; }
-        return { row, col };
-      };
-
-      cardsRef.current.forEach((card) => {
-        gsap.set(card, {
-          xPercent: -50,
-          yPercent: -50,
-          rotation: gsap.utils.random(-6, 6),
-          scale: 0.85,
-          x: 0,
-          y: 0,
-        });
-      });
-
       let mm = gsap.matchMedia();
 
-      mm.add({
-        isDesktop: "(min-width: 768px)",
-        isMobile: "(max-width: 767px)"
-      }, (context) => {
-        let { isDesktop, isMobile } = context.conditions;
-
-        if (isDesktop) {
-          let floatTween;
-
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: "top 50%", 
-              end: "bottom 50%",
-              toggleActions: "play reverse play reverse",
-              onEnter: () => { if (floatTween) floatTween.kill(); },
-              onEnterBack: () => { if (floatTween) floatTween.kill(); },
-              onLeave: () => { if (floatTween) floatTween.kill(); },
-              onLeaveBack: () => { if (floatTween) floatTween.kill(); }
-            },
-            onComplete: () => {
-              floatTween = gsap.to(cardsRef.current, {
-                y: "+=12",
-                rotation: "+=1",
-                duration: 3.5,
-                yoyo: true,
-                repeat: -1,
-                ease: "sine.inOut",
-                stagger: { amount: 1.5, from: "random" }
-              });
-            }
+      // --- DESKTOP 3D FOLDER + GRID SPREAD ---
+      mm.add("(min-width: 768px)", () => {
+        // Set initial origins (Centered in viewport)
+        if (folderBackRef.current && folderFrontRef.current) {
+          gsap.set([folderBackRef.current, folderFrontRef.current], { 
+            xPercent: -50, 
+            yPercent: -50 
           });
+          gsap.set(folderFrontRef.current, { transformOrigin: "bottom center" });
+        }
 
-          // 1. Folder opens with smooth rotation
+        const getGridPos = (index) => {
+          let row, col;
+          if (index < 3) { row = 0; col = index; }
+          else if (index === 3) { row = 1; col = 0; }
+          else if (index === 4) { row = 1; col = 2; }
+          else { row = 2; col = index - 5; }
+          return { row, col };
+        };
+
+        cardsRef.current.forEach((card) => {
+          if (!card) return;
+          gsap.set(card, {
+            xPercent: -50,
+            yPercent: -50,
+            rotation: gsap.utils.random(-6, 6),
+            scale: 0.85,
+            x: 0,
+            y: 0,
+          });
+        });
+
+        let floatTween;
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top 50%", 
+            end: "bottom 50%",
+            toggleActions: "play reverse play reverse",
+            onEnter: () => { if (floatTween) floatTween.kill(); },
+            onEnterBack: () => { if (floatTween) floatTween.kill(); },
+            onLeave: () => { if (floatTween) floatTween.kill(); },
+            onLeaveBack: () => { if (floatTween) floatTween.kill(); }
+          },
+          onComplete: () => {
+            floatTween = gsap.to(cardsRef.current, {
+              y: "+=12",
+              rotation: "+=1",
+              duration: 3.5,
+              yoyo: true,
+              repeat: -1,
+              ease: "sine.inOut",
+              stagger: { amount: 1.5, from: "random" }
+            });
+          }
+        });
+
+        // 1. Folder opens with smooth rotation
+        if (folderFrontRef.current) {
           tl.to(folderFrontRef.current, {
             rotationX: -130,
             duration: 1.2,
             ease: "power3.inOut"
           });
-
-          // 2. Cards rise up collectively
-          tl.to(cardsRef.current, {
-            y: -140,
-            scale: 0.9,
-            zIndex: 70,
-            duration: 0.6,
-            stagger: 0.04,
-            ease: "back.out(1.2)"
-          }, "-=0.6");
-
-          // 3. Cards magically spread out into an ultra-clean blockbuster grid layout
-          tl.to(cardsRef.current, {
-            x: (i) => {
-              const w = Math.max(...cardsRef.current.map(c => c?.offsetWidth || 0)) || 360;
-              const gap = 40;
-              const { col } = getGridPos(i);
-              return (col - 1) * (w + gap);
-            },
-            y: (i) => {
-              const h = Math.max(...cardsRef.current.map(c => c?.offsetHeight || 0)) || 240;
-              const gap = 40;
-              const { row } = getGridPos(i);
-              return (row - 1) * (h + gap);
-            },
-            rotation: () => gsap.utils.random(-3, 3),
-            scale: 1,
-            duration: 1.4,
-            stagger: { amount: 0.4, from: "center" },
-            ease: "expo.out"
-          }, "-=0.2");
         }
 
-        if (isMobile) {
-          const cardW = window.innerWidth * 0.8;
-          const gap = 20;
-          
-          mobileCardsRef.current.forEach((card, i) => {
-            gsap.set(card, {
-              x: -(i * (cardW + gap)), 
-              y: 0,
-              scale: 0.4,
-              opacity: 0,
-              rotation: gsap.utils.random(-15, 15)
-            });
-          });
+        // 2. Cards rise up collectively
+        tl.to(cardsRef.current, {
+          y: -140,
+          scale: 0.9,
+          zIndex: 70,
+          duration: 0.6,
+          stagger: 0.04,
+          ease: "back.out(1.2)"
+        }, "-=0.6");
 
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: "top 60%",
-            }
-          });
-
-          tl.to(folderFrontRef.current, {
-            rotationX: -130,
-            duration: 0.8,
-            ease: "power3.inOut"
-          });
-
-          tl.to(mobileCardsRef.current, {
-            y: -100,
-            opacity: 1,
-            scale: 0.85,
-            duration: 0.6,
-            stagger: 0.05,
-            ease: "back.out(1.2)"
-          }, "-=0.4");
-
-          tl.to(mobileCardsRef.current, {
-            x: 0,
-            y: 0,
-            rotation: 0,
-            scale: (i) => i === 0 ? 1 : 0.92,
-            opacity: (i) => i === 0 ? 1 : 0.5,
-            duration: 0.8,
-            stagger: 0.08,
-            ease: "expo.out",
-            onComplete: () => {
-              if (mobileCarouselRef.current) {
-                mobileCarouselRef.current.style.overflowX = 'auto';
-                mobileCarouselRef.current.style.pointerEvents = 'auto';
-              }
-            }
-          }, "-=0.2");
-        }
+        // 3. Cards spread out into an ultra-clean blockbuster grid layout
+        tl.to(cardsRef.current, {
+          x: (i) => {
+            const w = Math.max(...cardsRef.current.map(c => c?.offsetWidth || 0)) || 360;
+            const gap = 40;
+            const { col } = getGridPos(i);
+            return (col - 1) * (w + gap);
+          },
+          y: (i) => {
+            const h = Math.max(...cardsRef.current.map(c => c?.offsetHeight || 0)) || 240;
+            const gap = 40;
+            const { row } = getGridPos(i);
+            return (row - 1) * (h + gap);
+          },
+          rotation: () => gsap.utils.random(-3, 3),
+          scale: 1,
+          duration: 1.4,
+          stagger: { amount: 0.4, from: "center" },
+          ease: "expo.out"
+        }, "-=0.2");
       });
+
     }, containerRef);
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <section id="projects" ref={containerRef} className="bg-[#0b0b0b] min-h-[100svh] md:min-h-[170vh] relative font-sans overflow-x-clip text-white w-full flex items-center justify-center py-24 md:py-40 select-none">
+    <section id="projects" ref={containerRef} className="bg-[#0b0b0b] min-h-[100svh] md:min-h-[170vh] relative font-sans overflow-x-clip text-white w-full flex flex-col items-center justify-center py-16 md:py-40 select-none">
       
       {/* Background Netflix Cinematic Title Watermark */}
       <div className="absolute top-10 left-0 w-full flex items-start justify-center pointer-events-none z-0">
@@ -284,8 +252,24 @@ const Projects = () => {
       {/* Ambient Crimson Glow behind folder */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55vw] h-[55vw] bg-red-600/15 rounded-full blur-[160px] pointer-events-none z-0" />
 
-      {/* Main Perspective Container */}
-      <div className="mt-12 relative w-full max-w-7xl h-full flex items-center justify-center perspective-[2000px] z-10">
+      {/* Mobile Section Header */}
+      <div className="md:hidden w-full max-w-7xl px-5 sm:px-8 mb-4 z-20">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl mb-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
+          <span className="text-red-500 font-bold">EPISODE 04</span>
+          <span className="text-white/40">|</span>
+          <span>ORIGINALS</span>
+        </div>
+        <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+          FEATURED <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600">PROJECTS</span>
+        </h2>
+        <p className="text-xs text-white/50 font-mono mt-1">
+          // Tap cards to view live deployments &bull; {activeMobileIdx + 1} of {projectsData.length}
+        </p>
+      </div>
+
+      {/* Desktop Main Perspective Container */}
+      <div className="hidden md:flex mt-12 relative w-full max-w-7xl h-full items-center justify-center perspective-[2000px] z-10">
         
         {/* Origin Container */}
         <div className="relative w-0 h-0 transform-style-3d">
@@ -307,7 +291,7 @@ const Projects = () => {
             <div 
               key={i}
               ref={el => cardsRef.current[i] = el}
-              className="hidden md:block absolute w-[80vw] md:w-[33vw] max-w-[380px] aspect-[16/10] will-change-transform"
+              className="absolute w-[80vw] md:w-[33vw] max-w-[380px] aspect-[16/10] will-change-transform"
               style={{ zIndex: 10 + i }}
             >
               <CardShell
@@ -387,31 +371,27 @@ const Projects = () => {
         </div>
       </div>
 
-      {/* Mobile Swipeable Carousel */}
+      {/* Mobile Touch Carousel */}
       <div 
         ref={mobileCarouselRef}
-        className="md:hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-screen h-auto py-12 flex items-center gap-6 px-[12.5vw] pointer-events-none z-[100] snap-x snap-mandatory overflow-x-hidden hide-scrollbar"
+        onScroll={handleMobileScroll}
+        className="md:hidden w-full flex items-stretch gap-4 px-5 sm:px-8 z-20 snap-x snap-mandatory overflow-x-auto overscroll-x-contain py-4 scrollbar-hide [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       >
-        <style>{`
-          .hide-scrollbar::-webkit-scrollbar { display: none; }
-          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        `}</style>
         {projectsData.map((project, i) => (
           <div 
             key={`mob-${i}`}
-            ref={el => mobileCardsRef.current[i] = el}
-            className="shrink-0 w-[78vw] aspect-[16/11] snap-center will-change-transform relative z-10"
+            className="shrink-0 w-[84vw] sm:w-[350px] min-h-[340px] snap-center relative z-10 flex flex-col"
           >
             <CardShell
               project={project}
-              className="w-full h-full rounded-[24px] overflow-hidden border border-white/15 bg-[#141414] p-6 flex flex-col justify-between shadow-[0_20px_40px_rgba(0,0,0,0.9)] active:border-red-600/60 transition-colors"
+              className="w-full h-full rounded-[24px] overflow-hidden border border-white/15 bg-[#141414]/95 backdrop-blur-2xl p-6 flex flex-col justify-between shadow-[0_20px_40px_rgba(0,0,0,0.9)] active:border-red-600/60 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-red-500 bg-red-600/10 px-2 py-0.5 rounded">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-red-500 bg-red-600/10 px-2.5 py-1 rounded border border-red-600/20">
                   {project.episode}
                 </span>
                 {project.live ? (
-                  <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-1.5 py-0.5 rounded text-red-400 flex items-center gap-1">
+                  <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-2 py-0.5 rounded text-red-400 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                     LIVE
                   </span>
@@ -419,30 +399,53 @@ const Projects = () => {
                   <span className="text-xs font-mono text-red-400 font-bold">{project.match} Match</span>
                 )}
               </div>
-              <div className="space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">
-                  {project.category}
+
+              <div className="space-y-2 my-auto py-3">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40 flex items-center gap-2">
+                  <span>{project.category}</span>
+                  <span className="text-white/20">•</span>
+                  <span>{project.year}</span>
                 </div>
                 <h3 className="text-xl font-black text-white">{project.title}</h3>
-                <p className="text-xs text-white/70 font-light line-clamp-2">{project.description}</p>
+                <p className="text-xs text-white/70 font-light line-clamp-3 leading-relaxed">{project.description}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-white/10">
-                {project.tags.slice(0, 3).map((tag, tIdx) => (
-                  <span key={tIdx} className="text-[10px] font-mono text-white/60 bg-white/5 px-2 py-0.5 rounded">
-                    {tag}
-                  </span>
-                ))}
+
+              <div className="flex flex-col gap-3 pt-3 border-t border-white/10">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {project.tags.map((tag, tIdx) => (
+                    <span key={tIdx} className="text-[10px] font-mono text-white/60 bg-white/5 px-2 py-0.5 rounded">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
                 {project.live && (
-                  <span className="ml-auto text-[10px] font-mono font-bold uppercase tracking-widest text-red-400 flex items-center gap-1">
-                    Tap to view
-                    <svg className="w-3 h-3 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                  <div className="w-full py-2 rounded-lg bg-red-600/15 border border-red-600/40 text-red-400 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 mt-1">
+                    Watch Live Demo
+                    <svg className="w-3.5 h-3.5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M17 7H9m8 0v8" />
                     </svg>
-                  </span>
+                  </div>
                 )}
               </div>
             </CardShell>
           </div>
+        ))}
+      </div>
+
+      {/* Mobile Interactive Pagination Dots */}
+      <div className="md:hidden flex items-center justify-center gap-2 mt-4 z-20">
+        {projectsData.map((_, idx) => (
+          <button
+            key={idx}
+            onClick={() => scrollToProject(idx)}
+            aria-label={`Go to project ${idx + 1}`}
+            className={`transition-all duration-300 rounded-full ${
+              activeMobileIdx === idx
+                ? 'w-6 h-2 bg-red-600 shadow-[0_0_10px_#E50914]'
+                : 'w-2 h-2 bg-white/20 hover:bg-white/40'
+            }`}
+          />
         ))}
       </div>
 
