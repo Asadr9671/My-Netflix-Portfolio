@@ -2,7 +2,7 @@
 
 A high-performance, cinematic personal developer portfolio themed after the Netflix streaming experience. Built with **React 19**, **Tailwind CSS v4**, **GSAP**, and **Framer Motion**, featuring 3D scroll physics, interactive bento grids, and responsive 3D cylindrical mobile carousel views.
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-E50914?style=for-the-badge&logo=vercel&logoColor=white)](https://my-netflix-portfolio-ten.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-E50914?style=for-the-badge&logo=vercel&logoColor=white)](https://asad-asgharportfolio.vercel.app/)
 [![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![GSAP](https://img.shields.io/badge/GSAP-88CE02?style=for-the-badge&logo=greensock&logoColor=white)](https://greensock.com/)
@@ -34,6 +34,7 @@ A high-performance, cinematic personal developer portfolio themed after the Netf
 
 ## 🚀 Featured Projects
 
+- **[Netflix Portfolio](https://asad-asgharportfolio.vercel.app/)** — Cinematic dark-studio portfolio with GSAP 3D ScrollTrigger physics, 3D mobile reels, and interactive bento grids. *(React 19, GSAP, Tailwind CSS, Framer Motion)*
 - **[Dispatch Freight](https://dispatch-freight-chi.vercel.app/)** — FMCSA truck routing + Hours-of-Service compliance with PDF daily logs. *(React 19, Django REST, ReportLab, Google Maps)*
 - **[AI Career Navigator](https://ai-career-navigator-official.vercel.app/)** — Resume-vs-role scoring, skill-gap detection, and 12-week roadmap generation. *(Next.js 16, TypeScript, Prisma, Gemini AI)*
 - **[AI AlgoQuest](https://aialgoquest.lovable.app)** — Gamified visualizer for 7 AI search algorithms. *(React.js, JavaScript, A\* Search, Minimax)*

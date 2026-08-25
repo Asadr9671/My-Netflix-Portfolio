@@ -81,7 +81,8 @@ const projectsData = [
     tags: ["React", "GSAP", "Tailwind CSS", "Framer Motion"],
     match: "100%",
     episode: "S01 E08",
-    year: "2026"
+    year: "2026",
+    live: "https://asad-asgharportfolio.vercel.app/"
   }
 ];
 
