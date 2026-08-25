@@ -1,4 +1,4 @@
-# Asad Asghar — Netflix-Style Portfolio
+# Asad Asghar | Netflix-Style Portfolio
 
 A cinematic, Netflix-inspired personal portfolio built with React 19, Vite, Tailwind CSS v4,
 GSAP and Framer Motion.
