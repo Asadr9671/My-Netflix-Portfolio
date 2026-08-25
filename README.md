@@ -1,28 +1,43 @@
-# Asad Asghar | Netflix-Style Portfolio
+# 🎬 Asad Asghar | Netflix-Style Cinematic Portfolio
 
-A cinematic, Netflix-inspired personal portfolio built with React 19, Vite, Tailwind CSS v4,
-GSAP and Framer Motion.
+A high-performance, cinematic personal developer portfolio themed after the Netflix streaming experience. Built with **React 19**, **Tailwind CSS v4**, **GSAP**, and **Framer Motion**, featuring 3D scroll physics, interactive bento grids, and responsive 3D cylindrical mobile carousel views.
 
-**AI & Full-Stack Developer** · Final-year BS Computer Science, FAST-NUCES · Faisalabad, Pakistan
+[![Live Demo](https://img.shields.io/badge/Live-Demo-E50914?style=for-the-badge&logo=vercel&logoColor=white)](https://my-netflix-portfolio-ten.vercel.app/)
+[![React 19](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![GSAP](https://img.shields.io/badge/GSAP-88CE02?style=for-the-badge&logo=greensock&logoColor=white)](https://greensock.com/)
+[![Framer Motion](https://img.shields.io/badge/Framer_Motion-black?style=for-the-badge&logo=framer&logoColor=blue)](https://www.framer.com/motion/)
 
-## Sections
+> **About the Creator**: **Asad Asghar** — AI & Full-Stack Developer · Final-year BS Computer Science @ FAST-NUCES · Faisalabad, Pakistan.
 
-| Section | What it shows |
-|---|---|
-| Hero | Name, role, education, credentials, resume download |
-| About | Background, CodeAlpha internship milestones, tech stack |
-| Expertise | Four core competencies as stacking gradient cards |
-| Skills | Six skill categories in a 3D scroll-pinned carousel |
-| Projects | Eight projects in an animated folder-to-grid reveal, linked to live demos |
-| Contact | Form that hands off to the visitor's email client via `mailto:` |
-| Floating WhatsApp button | Always-on shortcut to a WhatsApp chat with the greeting pre-typed |
+---
 
-## Featured projects
+## 🌟 Highlights & Key Features
 
-- **Dispatch Freight** — FMCSA truck routing + Hours-of-Service compliance with PDF daily logs. React 19, Django REST, ReportLab. [Live](https://dispatch-freight-chi.vercel.app/)
-- **AI Career Navigator** — Resume-vs-role scoring, skill-gap detection, 12-week roadmaps. Next.js 16, TypeScript, Prisma, Gemini AI. [Live](https://ai-career-navigator-official.vercel.app/)
-- **AI AlgoQuest** — Gamified visualizer for 7 AI search algorithms. [Live](https://aialgoquest.lovable.app)
-- **Dynamic Wumpus Logic Agent** — Knowledge-based agent using propositional inference. [Live](https://dynamic-wumpus-logic-agent-flame.vercel.app/) · [Repo](https://github.com/Asadr9671/Dynamic-Wumpus-Logic-Agent)
+- **Cinematic Preloader & Custom Spotlight Cursor**: High-fidelity Netflix audio/visual preloader with a global cursor spotlight effect.
+- **3D Mobile Round Wheel Carousel**: Skills and Projects sections feature a custom 3D cylindrical side-scrolling arc on mobile viewports with real-time perspective depth, responsive snapping, and zero-lag tracking.
+- **Desktop 3D Cylinder & Folder Reveal**: Desktop GSAP ScrollTrigger physics including 3D cylindrical skill inspection and a 3D folder flap project archive spread.
+- **Bento Grid Spotlight**: Mouse-tracking magnetic spotlights with real-time radial glow across bento cards.
+- **Compact & Seamless Contact**: Streamlined direct contact form with mailto integration and an always-available floating WhatsApp quick-chat widget.
+
+## 📺 Sections
+
+| Section | Episode | Description |
+|---|---|---|
+| **Hero** | Intro | Name, role, live badges, developer poster with 3D tilt, and direct resume download |
+| **About** | EP 01 | Bio, CodeAlpha AI internship milestones, credential links, and production tech stack |
+| **Expertise** | EP 02 | Four core engineering competencies as sticky stacked gradient cards |
+| **Skills** | EP 03 | Six tech categories rendered in a 3D cylinder (Desktop) / 3D wheel carousel (Mobile) |
+| **Projects** | EP 04 | Eight flagship systems in an animated 3D folder spread with live deployment links |
+| **Contact** | EP 05 | Compact contact terminal with email integration |
+| **WhatsApp Button** | Utility | Always-on shortcut to a direct WhatsApp chat with pre-filled greeting |
+
+## 🚀 Featured Projects
+
+- **[Dispatch Freight](https://dispatch-freight-chi.vercel.app/)** — FMCSA truck routing + Hours-of-Service compliance with PDF daily logs. *(React 19, Django REST, ReportLab, Google Maps)*
+- **[AI Career Navigator](https://ai-career-navigator-official.vercel.app/)** — Resume-vs-role scoring, skill-gap detection, and 12-week roadmap generation. *(Next.js 16, TypeScript, Prisma, Gemini AI)*
+- **[AI AlgoQuest](https://aialgoquest.lovable.app)** — Gamified visualizer for 7 AI search algorithms. *(React.js, JavaScript, A\* Search, Minimax)*
+- **[Dynamic Wumpus Logic Agent](https://dynamic-wumpus-logic-agent-flame.vercel.app/)** — Knowledge-based agent exploring dynamic environments with propositional logic. *([GitHub Repo](https://github.com/Asadr9671/Dynamic-Wumpus-Logic-Agent))*
 
 ## Getting started
 
