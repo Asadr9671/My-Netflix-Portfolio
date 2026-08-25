@@ -115,16 +115,16 @@ const Projects = () => {
   const updateMobileProjects = useCallback(() => {
     if (typeof window === 'undefined' || window.innerWidth >= 768 || !mobileCarouselRef.current) return;
     const container = mobileCarouselRef.current;
-    const containerRect = container.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
+    const containerScrollLeft = container.scrollLeft;
+    const containerWidth = container.clientWidth;
+    const containerCenter = containerScrollLeft + containerWidth / 2;
 
     let closestIdx = 0;
     let minDistance = Infinity;
 
     mobileCardsRef.current.forEach((card, i) => {
       if (!card) return;
-      const cardRect = card.getBoundingClientRect();
-      const cardCenter = cardRect.left + cardRect.width / 2;
+      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
       const distFromCenter = cardCenter - containerCenter;
 
       if (Math.abs(distFromCenter) < minDistance) {
@@ -132,19 +132,19 @@ const Projects = () => {
         closestIdx = i;
       }
 
-      const cardWidth = cardRect.width || 280;
+      const cardWidth = card.offsetWidth || 280;
       // Normalized offset: 0 is center, -1 is left neighbor, +1 is right neighbor
       const offset = distFromCenter / (cardWidth * 0.88);
-      const clampedOffset = Math.max(-2.5, Math.min(2.5, offset));
+      const clampedOffset = Math.max(-2.2, Math.min(2.2, offset));
       const absOffset = Math.abs(clampedOffset);
 
-      // Round 3D Cylindrical Parameters
-      const rotateY = clampedOffset * 25; // Curved inward rotation around vertical axis
-      const rotateZ = clampedOffset * 1.5; // Curved wheel tilt
-      const translateY = absOffset * absOffset * 6; // Curved arc trajectory dip
-      const translateZ = -absOffset * 48; // Recede in 3D depth along cylinder curve
-      const scale = Math.max(0.85, 1 - absOffset * 0.12);
-      const opacity = Math.max(0.42, 1 - absOffset * 0.38);
+      // Round 3D Cylindrical Parameters (Natural responsive curves)
+      const rotateY = clampedOffset * 22; // Curved inward rotation around vertical axis
+      const rotateZ = clampedOffset * 1.2; // Curved wheel tilt
+      const translateY = absOffset * absOffset * 5; // Natural arc trajectory dip
+      const translateZ = -absOffset * 40; // Recede in 3D depth along cylinder curve
+      const scale = Math.max(0.86, 1 - absOffset * 0.1);
+      const opacity = Math.max(0.45, 1 - absOffset * 0.35);
       const zIndex = Math.round(50 - absOffset * 10);
 
       card.style.transform = `perspective(850px) translate3d(0, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`;
