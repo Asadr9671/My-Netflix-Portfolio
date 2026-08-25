@@ -101,7 +101,7 @@ const Expertise = () => {
         {/* Compact Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
           <div className="space-y-3 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl">
               <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
               <span className="text-red-500 font-bold">EPISODE 02</span>
               <span className="text-white/40">|</span>
@@ -145,7 +145,7 @@ const Expertise = () => {
 
               {/* Card Header Top */}
               <div className="flex items-center justify-between w-full mb-4 relative z-10">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-red-500 px-2.5 py-0.5 rounded bg-red-600/10 border border-red-600/25">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-red-500 px-3 py-1 rounded-full bg-red-600/10 border border-red-600/25">
                   {item.tag}
                 </span>
                 <span className="text-2xl md:text-3xl font-mono font-black text-white/20">

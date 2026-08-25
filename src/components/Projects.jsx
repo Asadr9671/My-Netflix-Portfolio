@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -107,29 +107,99 @@ const Projects = () => {
   const folderFrontRef = useRef(null);
   const cardsRef = useRef([]);
   const mobileCarouselRef = useRef(null);
+  const mobileCardsRef = useRef([]);
+  const mobileScrollRafRef = useRef(null);
   const [activeMobileIdx, setActiveMobileIdx] = useState(0);
 
-  const handleMobileScroll = (e) => {
+  // --- MOBILE ROUND / CYLINDRICAL 3D SCROLL LOGIC ---
+  const updateMobileProjects = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 768 || !mobileCarouselRef.current) return;
+    const container = mobileCarouselRef.current;
+    const containerRect = container.getBoundingClientRect();
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    let closestIdx = 0;
+    let minDistance = Infinity;
+
+    mobileCardsRef.current.forEach((card, i) => {
+      if (!card) return;
+      const cardRect = card.getBoundingClientRect();
+      const cardCenter = cardRect.left + cardRect.width / 2;
+      const distFromCenter = cardCenter - containerCenter;
+
+      if (Math.abs(distFromCenter) < minDistance) {
+        minDistance = Math.abs(distFromCenter);
+        closestIdx = i;
+      }
+
+      const cardWidth = cardRect.width || 280;
+      // Normalized offset: 0 is center, -1 is left neighbor, +1 is right neighbor
+      const offset = distFromCenter / (cardWidth * 0.88);
+      const clampedOffset = Math.max(-2.5, Math.min(2.5, offset));
+      const absOffset = Math.abs(clampedOffset);
+
+      // Round 3D Cylindrical Parameters
+      const rotateY = clampedOffset * 25; // Curved inward rotation around vertical axis
+      const rotateZ = clampedOffset * 1.5; // Curved wheel tilt
+      const translateY = absOffset * absOffset * 6; // Curved arc trajectory dip
+      const translateZ = -absOffset * 48; // Recede in 3D depth along cylinder curve
+      const scale = Math.max(0.85, 1 - absOffset * 0.12);
+      const opacity = Math.max(0.42, 1 - absOffset * 0.38);
+      const zIndex = Math.round(50 - absOffset * 10);
+
+      card.style.transform = `perspective(850px) translate3d(0, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`;
+      card.style.opacity = `${opacity}`;
+      card.style.zIndex = `${zIndex}`;
+    });
+
+    setActiveMobileIdx(closestIdx);
+  }, []);
+
+  const handleMobileScroll = () => {
     if (window.innerWidth >= 768) return;
-    const container = e.target;
-    const scrollLeft = container.scrollLeft;
-    const cardWidth = container.offsetWidth * 0.82 + 16;
-    const newIdx = Math.round(scrollLeft / cardWidth);
-    if (newIdx !== activeMobileIdx && newIdx >= 0 && newIdx < projectsData.length) {
-      setActiveMobileIdx(newIdx);
-    }
+    if (mobileScrollRafRef.current) cancelAnimationFrame(mobileScrollRafRef.current);
+    mobileScrollRafRef.current = requestAnimationFrame(updateMobileProjects);
   };
 
   const scrollToProject = (index) => {
-    if (mobileCarouselRef.current) {
-      const cardWidth = mobileCarouselRef.current.offsetWidth * 0.82 + 16;
-      mobileCarouselRef.current.scrollTo({
-        left: index * cardWidth,
+    if (mobileCarouselRef.current && mobileCardsRef.current[index]) {
+      const container = mobileCarouselRef.current;
+      const card = mobileCardsRef.current[index];
+      const targetLeft = card.offsetLeft - (container.offsetWidth - card.offsetWidth) / 2;
+      container.scrollTo({
+        left: targetLeft,
         behavior: 'smooth'
       });
-      setActiveMobileIdx(index);
     }
   };
+
+  // Initialize and clean up mobile round cards on resize / viewport change
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 768) {
+        updateMobileProjects();
+      } else {
+        mobileCardsRef.current.forEach((card) => {
+          if (card) {
+            card.style.transform = '';
+            card.style.opacity = '';
+            card.style.zIndex = '';
+          }
+        });
+      }
+    };
+
+    window.addEventListener('resize', onResize);
+    if (window.innerWidth < 768) {
+      const timer = setTimeout(updateMobileProjects, 60);
+      return () => {
+        window.removeEventListener('resize', onResize);
+        clearTimeout(timer);
+      };
+    }
+
+    return () => window.removeEventListener('resize', onResize);
+  }, [updateMobileProjects]);
 
   useEffect(() => {
     let ctx = gsap.context(() => {
@@ -254,7 +324,7 @@ const Projects = () => {
 
       {/* Mobile Section Header */}
       <div className="md:hidden w-full max-w-7xl px-5 sm:px-8 mb-4 z-20">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl mb-3">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl mb-3">
           <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
           <span className="text-red-500 font-bold">EPISODE 04</span>
           <span className="text-white/40">|</span>
@@ -263,9 +333,33 @@ const Projects = () => {
         <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           FEATURED <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600">PROJECTS</span>
         </h2>
-        <p className="text-xs text-white/50 font-mono mt-1">
-          // Tap cards to view live deployments &bull; {activeMobileIdx + 1} of {projectsData.length}
-        </p>
+        <div className="flex items-center justify-between mt-1">
+          <p className="text-xs text-white/50 font-mono">
+            // Swipe 3D wheel &bull; {activeMobileIdx + 1} of {projectsData.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => scrollToProject(Math.max(0, activeMobileIdx - 1))}
+              disabled={activeMobileIdx === 0}
+              aria-label="Previous project"
+              className="w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white/70 disabled:opacity-30 active:scale-90 transition-all"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              onClick={() => scrollToProject(Math.min(projectsData.length - 1, activeMobileIdx + 1))}
+              disabled={activeMobileIdx === projectsData.length - 1}
+              aria-label="Next project"
+              className="w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white/70 disabled:opacity-30 active:scale-90 transition-all"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Desktop Main Perspective Container */}
@@ -301,18 +395,18 @@ const Projects = () => {
 
                 {/* Top Card Header */}
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-500 bg-red-600/10 px-2.5 py-1 rounded border border-red-600/20">
+                  <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-500 bg-red-600/10 px-3 py-1 rounded-full border border-red-600/20">
                     {project.episode}
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-red-400 font-bold">{project.match} Match</span>
                     {project.live ? (
-                      <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-1.5 rounded text-red-400 flex items-center gap-1">
+                      <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-2 py-0.5 rounded-full text-red-400 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                         LIVE
                       </span>
                     ) : (
-                      <span className="text-[10px] font-mono border border-white/30 px-1 text-white/70">HD</span>
+                      <span className="text-[10px] font-mono border border-white/30 px-2 py-0.5 rounded-full text-white/70">HD</span>
                     )}
                   </div>
                 </div>
@@ -335,7 +429,7 @@ const Projects = () => {
                 {/* Bottom Tech Tags */}
                 <div className="flex flex-wrap gap-1.5 pt-3 border-t border-white/10">
                   {project.tags.map((tag, tIdx) => (
-                    <span key={tIdx} className="text-[10px] font-mono text-white/70 bg-white/5 px-2 py-0.5 rounded group-hover:border-red-600/30 transition-colors">
+                    <span key={tIdx} className="text-[10px] font-mono text-white/70 bg-white/5 px-2.5 py-0.5 rounded-full group-hover:border-red-600/30 transition-colors">
                       {tag}
                     </span>
                   ))}
@@ -371,27 +465,32 @@ const Projects = () => {
         </div>
       </div>
 
-      {/* Mobile Touch Carousel */}
+      {/* Mobile Touch Round 3D Carousel */}
       <div 
         ref={mobileCarouselRef}
         onScroll={handleMobileScroll}
-        className="md:hidden w-full flex items-stretch gap-4 px-5 sm:px-8 z-20 snap-x snap-mandatory overflow-x-auto overscroll-x-contain py-4 scrollbar-hide [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+        style={{
+          paddingLeft: 'calc(50vw - min(41vw, 175px))',
+          paddingRight: 'calc(50vw - min(41vw, 175px))'
+        }}
+        className="md:hidden w-full flex items-stretch gap-4 z-20 snap-x snap-mandatory overflow-x-auto overscroll-x-contain py-6 scrollbar-hide [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] [perspective:1000px] [transform-style:preserve-3d]"
       >
         {projectsData.map((project, i) => (
           <div 
             key={`mob-${i}`}
-            className="shrink-0 w-[84vw] sm:w-[350px] min-h-[340px] snap-center relative z-10 flex flex-col"
+            ref={el => mobileCardsRef.current[i] = el}
+            className="shrink-0 w-[82vw] sm:w-[350px] min-h-[350px] snap-center relative z-10 flex flex-col will-change-transform"
           >
             <CardShell
               project={project}
-              className="w-full h-full rounded-[24px] overflow-hidden border border-white/15 bg-[#141414]/95 backdrop-blur-2xl p-6 flex flex-col justify-between shadow-[0_20px_40px_rgba(0,0,0,0.9)] active:border-red-600/60 transition-all"
+              className="w-full h-full rounded-[24px] overflow-hidden border border-white/15 bg-[#141414]/95 backdrop-blur-2xl p-6 flex flex-col justify-between shadow-[0_20px_40px_rgba(0,0,0,0.9)] active:border-red-600/60 transition-colors duration-300"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-bold tracking-widest text-red-500 bg-red-600/10 px-2.5 py-1 rounded border border-red-600/20">
+                <span className="text-[10px] font-mono font-bold tracking-widest text-red-500 bg-red-600/10 px-3 py-1 rounded-full border border-red-600/20">
                   {project.episode}
                 </span>
                 {project.live ? (
-                  <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-2 py-0.5 rounded text-red-400 flex items-center gap-1">
+                  <span className="text-[10px] font-mono font-bold border border-red-600/50 bg-red-600/15 px-2.5 py-0.5 rounded-full text-red-400 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
                     LIVE
                   </span>
@@ -413,14 +512,14 @@ const Projects = () => {
               <div className="flex flex-col gap-3 pt-3 border-t border-white/10">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {project.tags.map((tag, tIdx) => (
-                    <span key={tIdx} className="text-[10px] font-mono text-white/60 bg-white/5 px-2 py-0.5 rounded">
+                    <span key={tIdx} className="text-[10px] font-mono text-white/60 bg-white/5 px-2.5 py-0.5 rounded-full">
                       {tag}
                     </span>
                   ))}
                 </div>
 
                 {project.live && (
-                  <div className="w-full py-2 rounded-lg bg-red-600/15 border border-red-600/40 text-red-400 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 mt-1">
+                  <div className="w-full py-2.5 rounded-full bg-red-600/15 border border-red-600/40 text-red-400 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-2 mt-1 active:bg-red-600 active:text-white transition-colors">
                     Watch Live Demo
                     <svg className="w-3.5 h-3.5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M17 7H9m8 0v8" />

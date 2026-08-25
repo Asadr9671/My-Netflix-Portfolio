@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -49,36 +49,105 @@ const Skills = () => {
   const bgRefs = useRef([]);
   const textRefs = useRef([]);
   const carouselRef = useRef(null);
+  const scrollRafRef = useRef(null);
   const [activeMobileIdx, setActiveMobileIdx] = useState(0);
 
-  const handleMobileScroll = (e) => {
-    if (window.innerWidth >= 769) return;
-    const container = e.target;
-    const scrollLeft = container.scrollLeft;
-    const cardWidth = container.offsetWidth * 0.84 + 16;
-    const newIdx = Math.round(scrollLeft / cardWidth);
-    if (newIdx !== activeMobileIdx && newIdx >= 0 && newIdx < skillCategories.length) {
-      setActiveMobileIdx(newIdx);
-    }
+  // --- MOBILE ROUND / CYLINDRICAL 3D SCROLL LOGIC ---
+  const updateMobileRoundCards = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 768 || !carouselRef.current) return;
+    const container = carouselRef.current;
+    const containerRect = container.getBoundingClientRect();
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    let closestIdx = 0;
+    let minDistance = Infinity;
+
+    cardsRef.current.forEach((card, i) => {
+      if (!card) return;
+      const cardRect = card.getBoundingClientRect();
+      const cardCenter = cardRect.left + cardRect.width / 2;
+      const distFromCenter = cardCenter - containerCenter;
+
+      if (Math.abs(distFromCenter) < minDistance) {
+        minDistance = Math.abs(distFromCenter);
+        closestIdx = i;
+      }
+
+      const cardWidth = cardRect.width || 280;
+      // Normalized offset: 0 is center, -1 is left neighbor, +1 is right neighbor
+      const offset = distFromCenter / (cardWidth * 0.88);
+      const clampedOffset = Math.max(-2.5, Math.min(2.5, offset));
+      const absOffset = Math.abs(clampedOffset);
+
+      // Round 3D Cylindrical Parameters
+      const rotateY = clampedOffset * 25; // Curved inward rotation around vertical axis
+      const rotateZ = clampedOffset * 1.5; // Curved wheel tilt
+      const translateY = absOffset * absOffset * 6; // Curved arc trajectory dip
+      const translateZ = -absOffset * 48; // Recede in 3D depth along cylinder curve
+      const scale = Math.max(0.85, 1 - absOffset * 0.12);
+      const opacity = Math.max(0.42, 1 - absOffset * 0.38);
+      const zIndex = Math.round(50 - absOffset * 10);
+
+      card.style.transform = `perspective(850px) translate3d(0, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg) scale(${scale})`;
+      card.style.opacity = `${opacity}`;
+      card.style.zIndex = `${zIndex}`;
+    });
+
+    setActiveMobileIdx(closestIdx);
+  }, []);
+
+  const handleMobileScroll = () => {
+    if (window.innerWidth >= 768) return;
+    if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    scrollRafRef.current = requestAnimationFrame(updateMobileRoundCards);
   };
 
   const scrollToCard = (index) => {
-    if (carouselRef.current) {
-      const cardWidth = carouselRef.current.offsetWidth * 0.84 + 16;
-      carouselRef.current.scrollTo({
-        left: index * cardWidth,
+    if (carouselRef.current && cardsRef.current[index]) {
+      const container = carouselRef.current;
+      const card = cardsRef.current[index];
+      const targetLeft = card.offsetLeft - (container.offsetWidth - card.offsetWidth) / 2;
+      container.scrollTo({
+        left: targetLeft,
         behavior: 'smooth'
       });
-      setActiveMobileIdx(index);
     }
   };
+
+  // Initialize and clean up mobile round cards on resize / viewport change
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 768) {
+        updateMobileRoundCards();
+      } else {
+        cardsRef.current.forEach((card) => {
+          if (card) {
+            card.style.transform = '';
+            card.style.opacity = '';
+            card.style.zIndex = '';
+          }
+        });
+      }
+    };
+
+    window.addEventListener('resize', onResize);
+    if (window.innerWidth < 768) {
+      const timer = setTimeout(updateMobileRoundCards, 60);
+      return () => {
+        window.removeEventListener('resize', onResize);
+        clearTimeout(timer);
+      };
+    }
+
+    return () => window.removeEventListener('resize', onResize);
+  }, [updateMobileRoundCards]);
 
   useLayoutEffect(() => {
     let ctx = gsap.context(() => {
       let mm = gsap.matchMedia();
 
       // --- DESKTOP 3D CYLINDER PINNED SCROLL ---
-      mm.add("(min-width: 769px)", () => {
+      mm.add("(min-width: 768px)", () => {
         const updateCards = (p) => {
           cardsRef.current.forEach((card, i) => {
             if (!card) return;
@@ -138,13 +207,9 @@ const Skills = () => {
         });
       });
 
-      // --- MOBILE CLEAN PROPS ---
-      mm.add("(max-width: 768px)", () => {
-        cardsRef.current.forEach((card) => {
-          if (card) {
-            gsap.set(card, { clearProps: "all" });
-          }
-        });
+      // --- MOBILE CLEAN PROPS FOR GSAP ---
+      mm.add("(max-width: 767px)", () => {
+        // Handled by dynamic RAF mobile round view
       });
 
     }, sectionRef);
@@ -187,8 +252,8 @@ const Skills = () => {
       </div>
 
       {/* Mobile Section Header */}
-      <div className="md:hidden w-full max-w-7xl px-5 sm:px-8 mb-6 z-20">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl mb-3">
+      <div className="md:hidden w-full max-w-7xl px-5 sm:px-8 mb-4 z-20">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/80 backdrop-blur-xl border border-red-600/40 text-[11px] font-mono uppercase tracking-widest text-white shadow-xl mb-3">
           <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
           <span className="text-red-500 font-bold">EPISODE 03</span>
           <span className="text-white/40">|</span>
@@ -197,29 +262,57 @@ const Skills = () => {
         <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           CORE <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600">CAPABILITIES</span>
         </h2>
-        <p className="text-xs text-white/50 font-mono mt-1">
-          // Swipe to explore categories &bull; {activeMobileIdx + 1} of {skillCategories.length}
-        </p>
+        <div className="flex items-center justify-between mt-1">
+          <p className="text-xs text-white/50 font-mono">
+            // Swipe 3D wheel &bull; {activeMobileIdx + 1} of {skillCategories.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => scrollToCard(Math.max(0, activeMobileIdx - 1))}
+              disabled={activeMobileIdx === 0}
+              aria-label="Previous skill category"
+              className="w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white/70 disabled:opacity-30 active:scale-90 transition-all"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              onClick={() => scrollToCard(Math.min(skillCategories.length - 1, activeMobileIdx + 1))}
+              disabled={activeMobileIdx === skillCategories.length - 1}
+              aria-label="Next skill category"
+              className="w-7 h-7 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white/70 disabled:opacity-30 active:scale-90 transition-all"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Carousel / Deck Container */}
+      {/* Carousel / Round Deck Container */}
       <div
         ref={carouselRef}
         onScroll={handleMobileScroll}
-        className="relative w-full md:h-full flex md:items-center md:justify-center z-10 md:[transform-style:preserve-3d] overflow-x-auto md:overflow-visible snap-x snap-mandatory scrollbar-hide [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] items-center px-5 sm:px-8 md:px-0 gap-4 md:gap-0 overscroll-x-contain py-2 md:py-0"
+        style={{
+          paddingLeft: 'calc(50vw - min(41vw, 175px))',
+          paddingRight: 'calc(50vw - min(41vw, 175px))'
+        }}
+        className="relative w-full md:h-full flex md:items-center md:justify-center z-10 md:[transform-style:preserve-3d] [perspective:1000px] overflow-x-auto md:overflow-visible snap-x snap-mandatory scrollbar-hide [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] items-center gap-4 md:gap-0 overscroll-x-contain py-6 md:py-0 md:!px-0"
       >
         {skillCategories.map((category, i) => (
           <div
             key={i}
             ref={(el) => (cardsRef.current[i] = el)}
-            className="md:absolute relative shrink-0 snap-center w-[84vw] sm:w-[360px] md:w-[440px] min-h-[380px] sm:min-h-[420px] md:h-[540px] rounded-[24px] sm:rounded-[32px] p-6 sm:p-8 md:p-10 bg-[#141414]/95 backdrop-blur-2xl border border-white/15 flex flex-col justify-between overflow-hidden group shadow-[0_30px_60px_rgba(0,0,0,0.9)] hover:border-red-600/80 transition-colors duration-500"
+            className="md:absolute relative shrink-0 snap-center w-[82vw] sm:w-[350px] md:w-[440px] min-h-[380px] sm:min-h-[420px] md:h-[540px] rounded-[24px] sm:rounded-[32px] p-6 sm:p-8 md:p-10 bg-[#141414]/95 backdrop-blur-2xl border border-white/15 flex flex-col justify-between overflow-hidden group shadow-[0_30px_60px_rgba(0,0,0,0.9)] hover:border-red-600/80 transition-all duration-300 will-change-transform"
           >
             {/* Inner Red Glossy Reflection */}
             <div className="absolute inset-0 bg-gradient-to-tr from-red-600/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-20" />
 
             {/* Top Card Metadata */}
             <div className="flex items-center justify-between relative z-10">
-              <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-500 bg-red-600/10 px-3 py-1 rounded border border-red-600/20">
+              <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-500 bg-red-600/10 px-3 py-1 rounded-full border border-red-600/20">
                 {category.tag}
               </span>
               <span className="text-xs font-mono text-white/40">
@@ -242,7 +335,7 @@ const Skills = () => {
               {category.skills.map((skill, sIdx) => (
                 <span
                   key={sIdx}
-                  className="text-[11px] sm:text-xs font-mono text-white/80 bg-white/5 border border-white/10 px-2.5 sm:px-3 py-1 rounded group-hover:border-red-600/30 transition-colors"
+                  className="text-[11px] sm:text-xs font-mono text-white/80 bg-white/5 border border-white/10 px-3 py-1 rounded-full group-hover:border-red-600/30 transition-colors"
                 >
                   {skill}
                 </span>
@@ -256,7 +349,7 @@ const Skills = () => {
       </div>
 
       {/* Mobile Interactive Pagination Dots */}
-      <div className="md:hidden flex items-center justify-center gap-2 mt-6 z-20">
+      <div className="md:hidden flex items-center justify-center gap-2 mt-4 z-20">
         {skillCategories.map((_, idx) => (
           <button
             key={idx}
